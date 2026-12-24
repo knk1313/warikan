@@ -44,7 +44,7 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(
 <p class="err" id="nerr" role="alert"></p><button class="pri" id="nbtn">作成する</button></form>
 </main>
 <main id="ev" hidden>
-<div><button class="txt" id="back" style="margin-left:-6px">← 一覧</button><div class="row sp"><h1 id="ename" class="grow"></h1><button id="share" hidden>URLをコピー</button></div>
+<div><button class="txt" id="back" style="margin-left:-6px">← 一覧</button><div class="row sp"><h1 id="ename" class="grow"></h1><button id="share" hidden>招待文をコピー</button></div>
 <p class="sub" id="etotal"></p></div>
 <p class="err" id="conn" role="status"></p>
 <form class="card" id="pay"><div class="row sp"><h2 id="ptitle">支払いを追加</h2><button type="button" class="txt" id="pcancel" hidden>編集をやめる</button></div>
@@ -87,6 +87,7 @@ function transfers(per){let ids=Object.keys(per).filter(k=>per[k].bal),groups=[i
     let i=0,j=0;while(i<a.length&&j<b.length){const v=Math.min(a[i][1],b[j][1]);out.push({from:a[i][0],to:b[j][0],yen:v});if(!(a[i][1]-=v))i++;if(!(b[j][1]-=v))j++}}
   return out}
 const parseNum=v=>{const s=String(v).normalize('NFKC').replace(/[,\s¥€$]/g,'');return/^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const inviteText=(url,l)=>['割り勘はここに入れてください！',url,`ID：${l.id}`,`パスワード：${l.password}`].join('\n');
 /*END*/
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),yen=n=>n.toLocaleString('ja-JP')+'円';
 const fmt=(a,c)=>a.toLocaleString('ja-JP',{maximumFractionDigits:2})+CUR[c];
@@ -98,7 +99,8 @@ function restStore(){
   const api=async(m,p,b)=>{const r=await fetch('/api'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
     if(r.status===404)return null;if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'保存できませんでした');return r.json()};
   let poke=()=>{};const w=async(...a)=>{const r=await api(...a);if(r===null)throw Error('イベントが見つかりません');poke();return r};
-  return{shareable:true,note:'イベントを作って、URLとログイン情報を送ると全員が入力できます。',
+  return{shareable:true,note:'イベントを作って招待文を送ると、全員が入力できます。',
+    login:()=>api('GET','/login').catch(()=>null),
     rates:()=>api('GET','/rates').catch(()=>null),
     list(cb){cb(ls.get('evs',[]))},
     remember(id,name){const l=ls.get('evs',[]).filter(e=>e.id!==id);l.unshift({id,name});ls.set('evs',l.slice(0,30))},
@@ -118,7 +120,7 @@ function dbStore(db){const ev=id=>db.doc('events/'+id),xs=id=>db.collection('eve
       const a=ev(id).onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;e=s.exists?s.data():null;f()},er),b=xs(id).onSnapshot(q=>{x=q.docs.map(d=>d.data());f()},er);return()=>{a();b()}},
     saveEvent:(id,e)=>ev(id).set(e),put:(id,x)=>xs(id).doc(x.id).set(x),del:(id,x)=>xs(id).doc(x).delete()}}
 
-let store,unsub=()=>{},id,S,f,memKey='';
+let store,login=null,unsub=()=>{},id,S,f,memKey='';
 const nm=i=>S.event.members.find(m=>m.id===i)?.name||'？';
 const blank=()=>{const me=ls.get('me-'+id,null),ids=S.event.members.map(m=>m.id);return{id:null,cur:ls.get('cur-'+id,'JPY'),payer:ids.includes(me)?me:null,targets:ids,custom:null}};
 const chips=(el,arr,on)=>{el.innerHTML=arr.map(([k,l])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${on(k)}">${esc(l)}</button>`).join('')};
@@ -154,7 +156,7 @@ function show(s){if(!s){$('ename').textContent='イベントが見つかりま�
   if(first)resetForm();else if(k!==memKey){const old=JSON.parse(memKey),ids=s.event.members.map(m=>m.id);if(f.targets.length===old.length&&!f.id)f.targets=ids;f.targets=f.targets.filter(t=>ids.includes(t));if(!ids.includes(f.payer))f.payer=null;drawForm()}else calcLine();
   memKey=k;draw()}
 function route(){unsub();unsub=()=>{};S=null;const m=location.hash.match(/^#e-([a-f0-9]{32})$/);$('home').hidden=!!m;$('ev').hidden=!m;
-  if(m){id=m[1];$('ename').textContent='読み込み中';$('etotal').textContent=$('conn').textContent='';$('pay').hidden=true;$('settle').innerHTML=$('list').innerHTML=$('per').innerHTML=$('mems').innerHTML='';$('copy').hidden=true;$('share').hidden=!store.shareable;unsub=store.open(id,show,t=>{$('conn').textContent=t})}
+  if(m){id=m[1];$('ename').textContent='読み込み中';$('etotal').textContent=$('conn').textContent='';$('pay').hidden=true;$('settle').innerHTML=$('list').innerHTML=$('per').innerHTML=$('mems').innerHTML='';$('copy').hidden=true;$('share').hidden=!store.shareable;loadLogin();unsub=store.open(id,show,t=>{$('conn').textContent=t})}
   else unsub=store.list(l=>{$('evs').hidden=!l.length;$('evlist').innerHTML=l.map(e=>`<li><button class="item" data-ev="${esc(e.id)}"><b>${esc(e.name)}</b><span class="sub">開く</span></button></li>`).join('')})||(()=>{});
   scrollTo(0,0)}
 async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';setTimeout(()=>b.textContent=o,1800)}catch{$('copytx').value=t;$('copytx').hidden=false;$('copytx').focus();$('copytx').select()}}
@@ -184,7 +186,8 @@ $('settle').onclick=async e=>{const b=e.target.closest('[data-paid]');if(!b)retu
   try{await store.put(id,{id:rid(),kind:'transfer',memo:'',payer:t.from,cur:'JPY',amount:t.yen,targets:[t.to],custom:null,at:Date.now()})}catch(z){b.disabled=false;fail('conn',z)}};
 $('copy').onclick=()=>{const{event:e,expenses:x}=S,r=summarize(e,x),ts=transfers(r.per),cs=[...new Set(x.map(q=>q.cur))].filter(c=>c!=='JPY');
   copy([`【${e.name}】の精算`,...(ts.length?ts.map(t=>`${nm(t.from)} → ${nm(t.to)}　${yen(t.yen)}`):['精算は終わっています']),`合計 ${yen(r.total)}`,...cs.map(c=>`1${CUR[c]} = ${e.rates[c]}円で計算`),...(store.shareable?[location.href]:[])].join('\n'),$('copy'))};
-$('share').onclick=()=>copy(location.href,$('share'));
+const loadLogin=async()=>{if(store.shareable&&!login)login=await store.login()};
+$('share').onclick=async()=>{if(!login)await loadLogin();if(!login){$('conn').textContent='招待文を作れませんでした。通信を確かめて、もう一度押してください。';return}$('conn').textContent='';copy(inviteText(location.href,login),$('share'))};
 const saveEv=async p=>{$('serr').textContent='';try{await store.saveEvent(id,{...S.event,...p});return true}catch(z){fail('serr',z)}};
 $('addm').onsubmit=async e=>{e.preventDefault();const n=$('mname').value.trim();if(!n)return;if(S.event.members.some(m=>m.name===n)){$('serr').textContent='同じ名前の人がいます。';return}if(await saveEv({members:[...S.event.members,{id:rid().slice(0,8),name:n}]}))$('mname').value=''};
 $('mems').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)saveEv({members:S.event.members.filter(m=>m.id!==b.dataset.rm)})};

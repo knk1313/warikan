@@ -17,3 +17,5 @@ export async function authorize(req,env){
   if(given!==null&&await same(given,`${env.BASIC_USER}:${env.BASIC_PASS}`))return null;
   return deny(401,'ログインが必要です。',{'www-authenticate':'Basic realm="warikan", charset="UTF-8"'});
 }
+
+export const loginInfo=env=>Response.json({id:env.BASIC_USER,password:env.BASIC_PASS},{headers:{'cache-control':'no-store'}});

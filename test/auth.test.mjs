@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {authorize} from '../src/auth.js';
+import {authorize,loginInfo} from '../src/auth.js';
 const env={BASIC_USER:'taro',BASIC_PASS:'pa:ss-ひみつ'};
 const basic=s=>'Basic '+Buffer.from(s,'utf8').toString('base64');
 const run=(header,e=env)=>authorize(new Request('https://example.com/api/events',{headers:header?{authorization:header}:{}}),e);
@@ -14,3 +14,5 @@ test('returns 503 and stays closed when either secret is not set, even for an em
 test('sends page files through the worker so that the screen is protected as well as the API',()=>{const c=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));assert.equal(c.assets.run_worker_first,true);assert.equal(c.assets.binding,'ASSETS')});
 test('turns on the workers.dev address on deploy, because no custom domain is set',()=>{assert.equal(JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8')).workers_dev,true)});
 test('gives branch previews the same storage binding, and no login values, so an unset preview stays closed',()=>{const c=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));assert.deepEqual(c.previews,{durable_objects:c.durable_objects})});
+test('returns the shared login for the invitation without letting it be cached, because every signed-in member already knows it',async()=>{const r=loginInfo(env);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),{id:'taro',password:'pa:ss-ひみつ'})});
+test('checks the login before any route, so the shared login is never sent to a signed-out visitor',()=>{const w=readFileSync(new URL('../src/worker.js',import.meta.url),'utf8');assert.ok(w.indexOf('await authorize(req,env)')>0);assert.ok(w.indexOf('await authorize(req,env)')<w.indexOf('loginInfo(env)'))});
