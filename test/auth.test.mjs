@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {authorize} from '../src/auth.js';
+const env={BASIC_USER:'taro',BASIC_PASS:'pa:ss-ひみつ'};
+const basic=s=>'Basic '+Buffer.from(s,'utf8').toString('base64');
+const run=(header,e=env)=>authorize(new Request('https://example.com/api/events',{headers:header?{authorization:header}:{}}),e);
+test('returns null for the right user and password, including a colon and non-ASCII characters',async()=>{assert.equal(await run(basic('taro:pa:ss-ひみつ')),null)});
+test('accepts the scheme name in any letter case',async()=>{assert.equal(await run(basic('taro:pa:ss-ひみつ').replace('Basic','basic')),null)});
+test('returns 401 with a Basic challenge when the header is missing',async()=>{const r=await run();assert.equal(r.status,401);assert.match(r.headers.get('www-authenticate'),/^Basic realm="warikan"/);assert.equal(r.headers.get('cache-control'),'no-store')});
+test('returns 401 for a wrong user, a wrong password, an empty password, and a user without a colon',async()=>{for(const s of['jiro:pa:ss-ひみつ','taro:x','taro:','taro'])assert.equal((await run(basic(s))).status,401,s)});
+test('returns 401 instead of throwing for broken base64 and other schemes',async()=>{for(const h of['Basic %%%','Basic','Bearer abc'])assert.equal((await run(h)).status,401,h)});
+test('returns 503 and stays closed when either secret is not set, even for an empty login',async()=>{for(const e of[{},{BASIC_USER:'taro'},{BASIC_USER:'',BASIC_PASS:''}])assert.equal((await run(basic(':'),e)).status,503)});
+test('sends page files through the worker so that the screen is protected as well as the API',()=>{const c=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));assert.equal(c.assets.run_worker_first,true);assert.equal(c.assets.binding,'ASSETS')});
+test('turns on the workers.dev address on deploy, because no custom domain is set',()=>{assert.equal(JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8')).workers_dev,true)});
+test('gives branch previews the same storage binding, and no login values, so an unset preview stays closed',()=>{const c=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));assert.deepEqual(c.previews,{durable_objects:c.durable_objects})});

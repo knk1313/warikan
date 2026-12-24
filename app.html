@@ -99,7 +99,7 @@ function restStore(){
   const api=async(m,p,b)=>{const r=await fetch('/api'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
     if(r.status===404)return null;if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'保存できませんでした');return r.json()};
   let poke=()=>{};const w=async(...a)=>{const r=await api(...a);if(r===null)throw Error('イベントが見つかりません');poke();return r};
-  return{shareable:true,note:'イベントを作ってURLを送ると、ログインなしで全員が入力できます。',
+  return{shareable:true,note:'イベントを作って、URLとログイン情報を送ると全員が入力できます。',
     rates:()=>api('GET','/rates').catch(()=>null),
     list(cb){cb(ls.get('evs',[]))},
     remember(id,name){const l=ls.get('evs',[]).filter(e=>e.id!==id);l.unshift({id,name});ls.set('evs',l.slice(0,30))},

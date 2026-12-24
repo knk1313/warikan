@@ -1,6 +1,6 @@
 # warikan
 
-旅行や飲み会の支払いを全員で入力し、誰が誰にいくら送れば終わるかを計算するWebアプリです。URLを知っている人は、ログインなしで見て入力できます。
+旅行や飲み会の支払いを全員で入力し、誰が誰にいくら送れば終わるかを計算するWebアプリです。全員で共通のIDとパスワード（Basic認証）でログインして使います。
 
 ## 公開する
 
@@ -9,11 +9,17 @@ Cloudflareのアカウント（無料プランで可）とNode.jsを用意し、
 ```sh
 npm install
 npm run deploy
+npx wrangler secret put BASIC_USER
+npx wrangler secret put BASIC_PASS
 ```
+
+`BASIC_USER`はログインのID、`BASIC_PASS`はパスワードです。両方を設定するまで、アプリは開けません。値はリポジトリに書かないでください。
 
 最後に表示される `https://warikan.〇〇.workers.dev` がアプリのURLです。
 
 ## 手元で動かす
+
+`.dev.vars.example`を`.dev.vars`という名前でコピーし、手元用のIDとパスワードを書いてから実行します。
 
 ```sh
 npm run dev
@@ -28,7 +34,7 @@ npm test
 
 ## 注意
 
-URLを知っている人は全員、記録を編集・削除できます。口座番号などは書かないでください。
+URLとログイン情報を知っている人は全員、記録を編集・削除できます。口座番号などは書かないでください。
 
 ## 構成
 
@@ -37,4 +43,5 @@ URLを知っている人は全員、記録を編集・削除できます。口�
 | `app.html` | 画面と計算。直すときはここを編集します |
 | `build.mjs` | `app.html` から `public/index.html` を作ります |
 | `src/worker.js` | 保存用のAPI。イベントごとにDurable Objectを1つ使います |
-| `test/calc.test.mjs` | 計算のテスト |
+| `src/auth.js` | Basic認証 |
+| `test/` | 計算と認証のテスト |
