@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const src=readFileSync(new URL('../app.html',import.meta.url),'utf8').split('/*CALC*/')[1].split('/*END*/')[0];
-const {summarize,transfers,parseNum}=new Function(src+';return{summarize,transfers,parseNum}')();
+const {summarize,transfers,parseNum,inviteText}=new Function(src+';return{summarize,transfers,parseNum,inviteText}')();
 const ev=n=>({members:[...'ABCDEFGH'].slice(0,n).map(id=>({id})),rates:{EUR:170,USD:160}});
 const pay=(payer,amount,targets,o={})=>({kind:'pay',payer,amount,targets:[...targets],cur:'JPY',custom:null,...o});
 const run=(n,xs)=>{const r=summarize(ev(n),xs);return{...r,t:transfers(r.per)}};
@@ -17,3 +17,4 @@ test('minimizes transfers by splitting members into groups that sum to zero',()=
 test('brings every balance to zero for random payments',()=>{for(let k=0;k<300;k++){const xs=Array.from({length:8},()=>{const t=[...'ABCDEFGH'].filter(()=>Math.random()<.6);return pay('ABCDEFGH'[k%8],1+Math.floor(Math.random()*9999),t.length?t:['A'],{cur:['JPY','EUR','USD'][k%3]})});
   const r=run(8,xs),b=Object.fromEntries(Object.entries(r.per).map(([i,p])=>[i,p.bal]));for(const t of r.t){assert.ok(t.yen>0);b[t.from]+=t.yen;b[t.to]-=t.yen}assert.ok(Object.values(b).every(v=>v===0));assert.ok(r.t.length<8)}});
 test('reads full-width digits and commas, and rejects text',()=>{assert.equal(parseNum('１，２００'),1200);assert.ok(isNaN(parseNum('abc')))});
+test('writes the invitation with the event URL, the ID, and the password on separate lines',()=>{assert.equal(inviteText('https://example.com/#e-1',{id:'taro',password:'pa:ss'}),'割り勘はここに入れてください！\nhttps://example.com/#e-1\nID：taro\nパスワード：pa:ss')});
