@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const src=readFileSync(new URL('../app.html',import.meta.url),'utf8').split('/*CALC*/')[1].split('/*END*/')[0];
-const {summarize,transfers,parseNum,inviteText}=new Function(src+';return{summarize,transfers,parseNum,inviteText}')();
+const {summarize,transfers,parseNum,inviteText,splitNames,nameError}=new Function(src+';return{summarize,transfers,parseNum,inviteText,splitNames,nameError}')();
 const ev=n=>({members:[...'ABCDEFGH'].slice(0,n).map(id=>({id})),rates:{EUR:170,USD:160}});
 const pay=(payer,amount,targets,o={})=>({kind:'pay',payer,amount,targets:[...targets],cur:'JPY',custom:null,...o});
 const run=(n,xs)=>{const r=summarize(ev(n),xs);return{...r,t:transfers(r.per)}};
@@ -18,3 +18,7 @@ test('brings every balance to zero for random payments',()=>{for(let k=0;k<300;k
   const r=run(8,xs),b=Object.fromEntries(Object.entries(r.per).map(([i,p])=>[i,p.bal]));for(const t of r.t){assert.ok(t.yen>0);b[t.from]+=t.yen;b[t.to]-=t.yen}assert.ok(Object.values(b).every(v=>v===0));assert.ok(r.t.length<8)}});
 test('reads full-width digits and commas, and rejects text',()=>{assert.equal(parseNum('１，２００'),1200);assert.ok(isNaN(parseNum('abc')))});
 test('writes the invitation with the event URL, the ID, and the password on separate lines',()=>{assert.equal(inviteText('https://example.com/#e-1',{id:'taro',password:'pa:ss'}),'割り勘はここに入れてください！\nhttps://example.com/#e-1\nID：taro\nパスワード：pa:ss')});
+test('splits names by spaces and commas, keeps duplicates so they can be reported, and cuts each name to 20 characters',()=>{assert.deepEqual(splitNames(' 悠太、悠太　けん,'+'あ'.repeat(25)),['悠太','悠太','けん','あ'.repeat(20)]);assert.deepEqual(splitNames(' 、 '),[])});
+test('reports how many people share a name instead of merging them silently',()=>{assert.equal(nameError(['悠太','けん']),'');assert.equal(nameError(['悠太','けん','悠太','悠太']),'悠太が3人います。「悠太A」「悠太B」のように、区別できる名前にしてください。')});
+test('rejects an empty name',()=>{assert.equal(nameError(['悠太','']),'名前を入れてください。')});
+test('keeps past payments with the same person after a rename, because records point to the member id',()=>{const e=ev(2),xs=[pay('A',1000,'AB')],before=summarize(e,xs).per;e.members[0].name='新しい名前';assert.deepEqual(summarize(e,xs).per,before)});

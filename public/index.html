@@ -30,6 +30,7 @@ ul{list-style:none;margin:0;padding:0}li+li{border-top:1px solid var(--line)}
 .item{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;text-align:start;background:none;border-radius:0;overflow-wrap:anywhere;font-weight:400}
 .item b{font-weight:500}#conv:not(:empty){margin-top:8px}.num{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
 .done{background:var(--oks);color:var(--ok);border-radius:6px;padding:12px;font-weight:500}
+.acts{flex:none;white-space:nowrap}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}summary::before{content:"＋";margin-inline-end:8px}[open]>summary::before{content:"−"}
 .cust{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;margin-top:8px}
 textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(--card);color:inherit;border:1px solid var(--input);border-radius:6px;padding:10px}
@@ -88,6 +89,9 @@ function transfers(per){let ids=Object.keys(per).filter(k=>per[k].bal),groups=[i
   return out}
 const parseNum=v=>{const s=String(v).normalize('NFKC').replace(/[,\s¥€$]/g,'');return/^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
 const inviteText=(url,l)=>['割り勘はここに入れてください！',url,`ID：${l.id}`,`パスワード：${l.password}`].join('\n');
+const splitNames=t=>t.split(/[\s、,，]+/).filter(Boolean).map(n=>n.slice(0,20));
+function nameError(ns){if(ns.some(n=>!n))return'名前を入れてください。';const d=ns.find((n,i)=>ns.indexOf(n)!==i);
+  return d?`${d}が${ns.filter(n=>n===d).length}人います。「${d}A」「${d}B」のように、区別できる名前にしてください。`:''}
 /*END*/
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),yen=n=>n.toLocaleString('ja-JP')+'円';
 const fmt=(a,c)=>a.toLocaleString('ja-JP',{maximumFractionDigits:2})+CUR[c];
@@ -120,7 +124,7 @@ function dbStore(db){const ev=id=>db.doc('events/'+id),xs=id=>db.collection('eve
       const a=ev(id).onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;e=s.exists?s.data():null;f()},er),b=xs(id).onSnapshot(q=>{x=q.docs.map(d=>d.data());f()},er);return()=>{a();b()}},
     saveEvent:(id,e)=>ev(id).set(e),put:(id,x)=>xs(id).doc(x.id).set(x),del:(id,x)=>xs(id).doc(x).delete()}}
 
-let store,login=null,unsub=()=>{},id,S,f,memKey='';
+let store,login=null,unsub=()=>{},id,S,f,memKey='',renaming=null;
 const nm=i=>S.event.members.find(m=>m.id===i)?.name||'？';
 const blank=()=>{const me=ls.get('me-'+id,null),ids=S.event.members.map(m=>m.id);return{id:null,cur:ls.get('cur-'+id,'JPY'),payer:ids.includes(me)?me:null,targets:ids,custom:null}};
 const chips=(el,arr,on)=>{el.innerHTML=arr.map(([k,l])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${on(k)}">${esc(l)}</button>`).join('')};
@@ -149,13 +153,14 @@ function draw(){const{event:e,expenses}=S,xs=[...expenses].sort((a,b)=>b.at-a.at
     const who=x.targets.length===e.members.length?'全員':x.targets.map(nm).join('、');
     return`<li><button class="item" data-edit="${esc(x.id)}"><span><b>${esc(x.memo||'支払い')}</b><br><span class="sub">${ds}　${esc(nm(x.payer))}が払った・${esc(who)}</span></span><span class="num">${yen(shares(x,e.rates).yen)}${x.cur!=='JPY'?`<br><span class="sub">${esc(fmt(x.amount,x.cur))}</span>`:''}</span></button></li>`}).join(''):'<li class="sub">まだありません。</li>';
   const used=new Set(xs.flatMap(x=>[x.payer,...x.targets]));
-  $('mems').innerHTML=e.members.map(m=>`<li class="item"><span>${esc(m.name)}</span>${used.has(m.id)||e.members.length<3?'':`<button class="txt" data-rm="${esc(m.id)}">外す</button>`}</li>`).join('');
+  if(!renaming||!$('mems').querySelector('form'))$('mems').innerHTML=e.members.map(m=>m.id===renaming?`<li class="item"><form class="row grow" id="renf"><input class="grow" id="rename" maxlength="20" value="${esc(m.name)}" aria-label="${esc(m.name)}の新しい名前" autocomplete="off"><button class="pri">保存</button><button type="button" class="txt" data-cancel>やめる</button></form></li>`:
+    `<li class="item"><span class="grow">${esc(m.name)}</span><span class="acts"><button class="txt" data-ren="${esc(m.id)}" aria-label="${esc(m.name)}の名前を変える">名前を変える</button>${used.has(m.id)||e.members.length<3?'':`<button class="txt" data-rm="${esc(m.id)}" aria-label="${esc(m.name)}を外す">外す</button>`}</span></li>`).join('');
   for(const c of['EUR','USD'])if(document.activeElement!==$('r'+c))$('r'+c).value=e.rates[c]}
 function show(s){if(!s){$('ename').textContent='イベントが見つかりません';$('pay').hidden=true;$('conn').textContent='URLが正しいか確かめてください。';return}
   const first=!S;S=s;store.remember(id,s.event.name);const k=JSON.stringify(s.event.members);$('pay').hidden=false;
   if(first)resetForm();else if(k!==memKey){const old=JSON.parse(memKey),ids=s.event.members.map(m=>m.id);if(f.targets.length===old.length&&!f.id)f.targets=ids;f.targets=f.targets.filter(t=>ids.includes(t));if(!ids.includes(f.payer))f.payer=null;drawForm()}else calcLine();
   memKey=k;draw()}
-function route(){unsub();unsub=()=>{};S=null;const m=location.hash.match(/^#e-([a-f0-9]{32})$/);$('home').hidden=!!m;$('ev').hidden=!m;
+function route(){unsub();unsub=()=>{};S=renaming=null;const m=location.hash.match(/^#e-([a-f0-9]{32})$/);$('home').hidden=!!m;$('ev').hidden=!m;
   if(m){id=m[1];$('ename').textContent='読み込み中';$('etotal').textContent=$('conn').textContent='';$('pay').hidden=true;$('settle').innerHTML=$('list').innerHTML=$('per').innerHTML=$('mems').innerHTML='';$('copy').hidden=true;$('share').hidden=!store.shareable;loadLogin();unsub=store.open(id,show,t=>{$('conn').textContent=t})}
   else unsub=store.list(l=>{$('evs').hidden=!l.length;$('evlist').innerHTML=l.map(e=>`<li><button class="item" data-ev="${esc(e.id)}"><b>${esc(e.name)}</b><span class="sub">開く</span></button></li>`).join('')})||(()=>{});
   scrollTo(0,0)}
@@ -163,8 +168,8 @@ async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.wri
 
 $('evlist').onclick=e=>{const b=e.target.closest('[data-ev]');if(b)location.hash='e-'+b.dataset.ev};
 $('back').onclick=()=>{location.hash='home'};
-$('newf').onsubmit=async e=>{e.preventDefault();const name=$('nname').value.trim(),ns=[...new Set($('nmem').value.split(/[\s、,，]+/).filter(Boolean))].map(n=>n.slice(0,20));
-  $('nerr').textContent=!name?'イベント名を入れてください。':ns.length<2?'メンバーを2人以上入れてください。':ns.length>30?'メンバーは30人までです。':'';if($('nerr').textContent)return;
+$('newf').onsubmit=async e=>{e.preventDefault();const name=$('nname').value.trim(),ns=splitNames($('nmem').value);
+  $('nerr').textContent=!name?'イベント名を入れてください。':ns.length<2?'メンバーを2人以上入れてください。':ns.length>30?'メンバーは30人までです。':nameError(ns);if($('nerr').textContent)return;
   $('nbtn').disabled=true;try{const r=await store.rates();const i=await store.create({name,members:ns.map(n=>({id:rid().slice(0,8),name:n})),rates:r||DEF,created:Date.now()});$('newf').reset();location.hash='e-'+i}catch(x){fail('nerr',x)}$('nbtn').disabled=false};
 $("pay").addEventListener("input",()=>{$("perr").textContent=""});
 onChip($('curs'),k=>{f.cur=k;drawForm()});onChip($('payers'),k=>{f.payer=k;drawForm()});
@@ -189,8 +194,12 @@ $('copy').onclick=()=>{const{event:e,expenses:x}=S,r=summarize(e,x),ts=transfers
 const loadLogin=async()=>{if(store.shareable&&!login)login=await store.login()};
 $('share').onclick=async()=>{if(!login)await loadLogin();if(!login){$('conn').textContent='招待文を作れませんでした。通信を確かめて、もう一度押してください。';return}$('conn').textContent='';copy(inviteText(location.href,login),$('share'))};
 const saveEv=async p=>{$('serr').textContent='';try{await store.saveEvent(id,{...S.event,...p});return true}catch(z){fail('serr',z)}};
-$('addm').onsubmit=async e=>{e.preventDefault();const n=$('mname').value.trim();if(!n)return;if(S.event.members.some(m=>m.name===n)){$('serr').textContent='同じ名前の人がいます。';return}if(await saveEv({members:[...S.event.members,{id:rid().slice(0,8),name:n}]}))$('mname').value=''};
-$('mems').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)saveEv({members:S.event.members.filter(m=>m.id!==b.dataset.rm)})};
+$('addm').onsubmit=async e=>{e.preventDefault();const n=$('mname').value.trim();if(!n)return;const er=nameError([...S.event.members.map(m=>m.name),n]);if(er){$('serr').textContent=er;return}if(await saveEv({members:[...S.event.members,{id:rid().slice(0,8),name:n}]}))$('mname').value=''};
+const setRenaming=i=>{renaming=i;$('serr').textContent='';$('mems').innerHTML='';draw();if(i){$('rename').focus();$('rename').select()}};
+$('mems').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.rm)saveEv({members:S.event.members.filter(m=>m.id!==d.rm)});else if(d.ren)setRenaming(d.ren);else if('cancel'in d)setRenaming(null)};
+$('mems').onsubmit=async e=>{e.preventDefault();const n=$('rename').value.trim(),ms=S.event.members.map(m=>m.id===renaming?{...m,name:n}:m),er=nameError(ms.map(m=>m.name));if(er){$('serr').textContent=er;return}
+  const b=e.target.querySelector('.pri');b.disabled=true;if(await saveEv({members:ms}))setRenaming(null);else b.disabled=false};
 $('ratef').onsubmit=async e=>{e.preventDefault();const E=parseNum($('rEUR').value),U=parseNum($('rUSD').value);if(!(E>0&&U>0&&E<1e5&&U<1e5)){$('serr').textContent='レートを数字で入れてください。';return}if(await saveEv({rates:{EUR:E,USD:U}})){const b=$('ratef').querySelector('button');b.textContent='保存しました';setTimeout(()=>b.textContent='レートを保存',1800)}};
 (async()=>{$('home').hidden=false;if(window.claude?.use){$('note').textContent='読み込み中';const db=await window.claude.use('db');if(!db){$('note').textContent='この画面では保存できません。Claudeにログインして開いてください。';$('newf').hidden=true;return}store=dbStore(db)}else store=restStore();
   $('note').textContent=store.note;addEventListener('hashchange',route);route()})();
