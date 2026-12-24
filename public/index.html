@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"></head><body>
-<title>warikan</title>
+<title>割り勘</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;
@@ -36,12 +36,12 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(--card);color:inherit;border:1px solid var(--input);border-radius:6px;padding:10px}
 </style>
 <main id="home" hidden>
-<h1>warikan</h1>
+<h1>割り勘</h1>
 <p class="sub" id="note"></p>
 <section id="evs" hidden><h2>イベント</h2><ul id="evlist"></ul></section>
 <form class="card" id="newf"><h2>新しいイベント</h2>
-<div><label for="nname">イベント名</label><input id="nname" maxlength="60" placeholder="例：沖縄旅行" autocomplete="off"></div>
-<div><label for="nmem">メンバー（スペースか「、」で区切る）</label><input id="nmem" maxlength="400" placeholder="例：ゆうた、あや、けん" autocomplete="off"></div>
+<div><label for="nname">イベント名</label><input id="nname" maxlength="60" placeholder="例：旅行" autocomplete="off"></div>
+<div><label for="nmem">メンバー（スペースか「、」で区切る）</label><input id="nmem" maxlength="400" placeholder="例：Aさん、Bさん、Cさん" autocomplete="off"></div>
 <p class="err" id="nerr" role="alert"></p><button class="pri" id="nbtn">作成する</button></form>
 </main>
 <main id="ev" hidden>
@@ -52,7 +52,7 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(
 <div><label for="amount">金額</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0">
 <div class="row" id="curs" style="margin-top:8px" role="group" aria-label="通貨"></div><p class="sub" id="conv"></p></div>
 <div><span class="lab">払った人</span><div class="row" id="payers" role="group" aria-label="払った人"></div></div>
-<div><label for="memo">メモ（なくてもOK）</label><input id="memo" maxlength="60" placeholder="例：夕食" autocomplete="off"></div>
+<div><label for="memo">メモ（なくてもOK）</label><input id="memo" maxlength="60" placeholder="例：食事" autocomplete="off"></div>
 <details id="split"><summary id="splitsum"></summary><span class="lab">対象の人</span><div class="row" id="targets" role="group" aria-label="対象の人"></div>
 <div class="row" style="margin-top:12px"><button type="button" id="mode">金額を1人ずつ決める</button></div><div id="customs"></div></details>
 <p class="err" id="perr" role="alert"></p>
