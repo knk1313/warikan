@@ -1,4 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
+import {authorize} from './auth.js';
 const json=(b,s=200)=>Response.json(b,{status:s,headers:{'cache-control':'no-store'}});
 const str=(v,n)=>typeof v==='string'&&v.length<=n;
 const pos=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=max;
@@ -45,8 +46,9 @@ const ERR={400:'入力の内容を確かめてください。',404:'見つかり
 const reply=c=>c===200?json({ok:true}):json({error:ERR[c]},c);
 
 export default{async fetch(req,env){
+  const denied=await authorize(req,env);if(denied)return denied;
   const p=new URL(req.url).pathname.split('/').filter(Boolean),m=req.method;
-  if(p[0]!=='api')return json({error:ERR[404]},404);
+  if(p[0]!=='api')return env.ASSETS.fetch(req);
   if(p[1]==='rates'&&m==='GET'){
     try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=JPY,USD',{cf:{cacheTtl:3600,cacheEverything:true},signal:AbortSignal.timeout(3000)});
       const{rates}=await r.json();if(!pos(rates?.JPY,1e5)||!pos(rates?.USD,1e5))throw 0;
