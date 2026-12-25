@@ -13,26 +13,32 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Noto Sans JP",
 padding-block:20px 64px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 [hidden]{display:none!important}
 main{max-width:620px;margin:auto;display:grid;gap:16px}
-h1{font-size:26px;line-height:1.3;margin:0;overflow-wrap:anywhere}h2{font-size:18px;margin:0}p{margin:0}
-section,form.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:14px}
+h1{font-size:24px;line-height:1.35;margin:0;overflow-wrap:anywhere;word-break:auto-phrase;font-feature-settings:"palt"}h2{font-size:18px;line-height:1.4;margin:0}p{margin:0;word-break:auto-phrase}
+section,form.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:16px}
 label,.lab{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
 .sub{color:var(--sub);font-size:14px}.err{color:var(--danger);font-size:14px}.err:empty{display:none}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.grow{flex:1}
 input{width:100%;height:44px;border:1px solid var(--input);border-radius:6px;background:var(--card);color:inherit;font:inherit;padding:0 12px}
-button{min-height:44px;border:0;border-radius:6px;background:var(--sec);color:inherit;font:inherit;font-weight:500;padding:0 16px;cursor:pointer}
+button{min-height:44px;border:0;border-radius:6px;background:var(--sec);color:inherit;font:inherit;font-weight:500;padding:0 16px;cursor:pointer;flex:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.grow{flex:1}
 button.pri{background:var(--pri);color:var(--prifg)}button.txt{background:none;padding:0 6px;color:var(--sub)}button.del{color:var(--danger)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 [aria-pressed=true]{background:var(--pri);color:var(--prifg)}
 #amount{height:60px;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-ul{list-style:none;margin:0;padding:0}li+li{border-top:1px solid var(--line)}
-.item{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;text-align:start;background:none;border-radius:0;overflow-wrap:anywhere;font-weight:400}
-.item b{font-weight:500}#conv:not(:empty){margin-top:8px}.num{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
+ul{list-style:none;margin:-8px 0;padding:0}li+li{border-top:1px solid var(--line)}
+.item{display:grid;gap:4px;width:100%;padding:12px 0;text-align:start;background:none;border-radius:0;overflow-wrap:anywhere;white-space:normal;font-weight:400}
+.line{display:flex;gap:4px 16px;justify-content:space-between;align-items:baseline}.line.mid{align-items:center}.line.fold{flex-wrap:wrap;align-items:center}.line>:first-child{flex:1}.line.fold>:first-child{flex:1 1 7em}
+.item b{font-weight:500;word-break:auto-phrase}h1,.item b{text-wrap:balance}#conv:not(:empty){margin-top:8px}.num{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
 .done{background:var(--oks);color:var(--ok);border-radius:6px;padding:12px;font-weight:500}
-.acts{flex:none;white-space:nowrap}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}summary::before{content:"＋";margin-inline-end:8px}[open]>summary::before{content:"−"}
-.cust{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;margin-top:8px}
+.acts{flex:none;margin-inline:auto -6px}button.end{margin:-8px -6px -8px 0}
+.chev{flex:none;width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);margin-inline:4px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.three button,.two button{padding:0 8px}
+.stack{display:grid;gap:16px;padding-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:500}summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-inline:4px}[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.only{padding-block:8px}.only summary{font-size:18px;font-weight:700}.only[open]{padding-bottom:10px}#split,#pers{border-top:1px solid var(--line);padding-top:4px;margin-bottom:-8px}#split[open]{margin-bottom:0}#pers[open]{margin-bottom:0}#pers ul{margin-top:-4px}
+.cust{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:16px;align-items:center;margin-top:8px}
 textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(--card);color:inherit;border:1px solid var(--input);border-radius:6px;padding:10px}
 </style>
 <main id="home" hidden>
@@ -45,25 +51,25 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(
 <p class="err" id="nerr" role="alert"></p><button class="pri" id="nbtn">作成する</button></form>
 </main>
 <main id="ev" hidden>
-<div><button class="txt" id="back" style="margin-left:-6px">← 一覧</button><div class="row sp"><h1 id="ename" class="grow"></h1><button id="share" hidden>招待文をコピー</button></div>
-<p class="sub" id="etotal"></p></div>
+<div><button class="txt" id="back" style="margin-left:-6px">← 一覧</button><h1 id="ename"></h1>
+<div class="row sp"><p class="sub" id="etotal"></p><button id="share" hidden>招待文をコピー</button></div></div>
 <p class="err" id="conn" role="status"></p>
 <form class="card" id="pay"><div class="row sp"><h2 id="ptitle">支払いを追加</h2><button type="button" class="txt" id="pcancel" hidden>編集をやめる</button></div>
 <div><label for="amount">金額</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0">
-<div class="row" id="curs" style="margin-top:8px" role="group" aria-label="通貨"></div><p class="sub" id="conv"></p></div>
+<div class="three" id="curs" style="margin-top:8px" role="group" aria-label="通貨"></div><p class="sub" id="conv"></p></div>
 <div><span class="lab">払った人</span><div class="row" id="payers" role="group" aria-label="払った人"></div></div>
 <div><label for="memo">メモ（なくてもOK）</label><input id="memo" maxlength="60" placeholder="例：食事" autocomplete="off"></div>
-<details id="split"><summary id="splitsum"></summary><span class="lab">対象の人</span><div class="row" id="targets" role="group" aria-label="対象の人"></div>
-<div class="row" style="margin-top:12px"><button type="button" id="mode">金額を1人ずつ決める</button></div><div id="customs"></div></details>
+<details id="split"><summary id="splitsum"></summary><div class="stack"><div><span class="lab">対象の人</span><div class="row" id="targets" role="group" aria-label="対象の人"></div></div>
+<div><span class="lab">金額の分け方</span><div class="two" id="mode" role="group" aria-label="金額の分け方"></div><div id="customs"></div></div></div></details>
 <p class="err" id="perr" role="alert"></p>
 <div class="row"><button class="pri grow" id="psave">追加する</button><button type="button" class="del" id="pdel" hidden>削除</button></div></form>
 <section><div class="row sp"><h2>精算</h2><button id="copy" hidden>結果をコピー</button></div><div id="settle"></div><textarea id="copytx" hidden readonly aria-label="精算結果"></textarea>
-<details><summary>1人ずつの内訳</summary><ul id="per"></ul></details></section>
+<details id="pers"><summary>1人ずつの内訳</summary><ul id="per"></ul></details></section>
 <section><h2>支払いの記録</h2><ul id="list"></ul></section>
-<section><details id="set"><summary>メンバーとレート</summary><div style="display:grid;gap:16px">
+<section class="only"><details id="set"><summary>メンバーとレート</summary><div class="stack" style="padding-bottom:10px">
 <div><span class="lab">メンバー</span><ul id="mems"></ul><form class="row" id="addm" style="margin-top:8px"><input class="grow" id="mname" maxlength="20" placeholder="名前" aria-label="追加するメンバーの名前" autocomplete="off"><button>追加</button></form></div>
 <form id="ratef"><div class="row"><div class="grow"><label for="rEUR">1ユーロ（円）</label><input id="rEUR" inputmode="decimal"></div><div class="grow"><label for="rUSD">1ドル（円）</label><input id="rUSD" inputmode="decimal"></div></div>
-<p class="sub" style="margin:8px 0">変えると、登録済みのユーロとドルの支払いも計算し直します。</p><button>レートを保存</button></form><p class="err" id="serr" role="alert"></p></div></details></section>
+<p class="sub" style="margin:8px 0">変えると、登録済みのユーロとドルの支払いも計算し直します。</p><button style="width:100%">レートを保存</button></form><p class="err" id="serr" role="alert"></p></div></details></section>
 </main>
 <script>{
 /*CALC*/
@@ -103,7 +109,7 @@ function restStore(){
   const api=async(m,p,b)=>{const r=await fetch('/api'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
     if(r.status===404)return null;if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'保存できませんでした');return r.json()};
   let poke=()=>{};const w=async(...a)=>{const r=await api(...a);if(r===null)throw Error('イベントが見つかりません');poke();return r};
-  return{shareable:true,note:'イベントを作って招待文を送ると、全員が入力できます。',
+  return{shareable:true,note:'招待文を送れば、全員が入力できます。',
     login:()=>api('GET','/login').catch(()=>null),
     rates:()=>api('GET','/rates').catch(()=>null),
     list(cb){cb(ls.get('evs',[]))},
@@ -133,28 +139,28 @@ const fail=(el,e)=>{$(el).textContent=e?.code==='invalid_argument'?'この画面
 
 function drawForm(){const ms=S.event.members;
   chips($('curs'),Object.entries(CUR),k=>k===f.cur);chips($('payers'),ms.map(m=>[m.id,m.name]),k=>k===f.payer);chips($('targets'),ms.map(m=>[m.id,m.name]),k=>f.targets.includes(k));
-  $('mode').setAttribute('aria-pressed',!!f.custom);
+  chips($('mode'),[['even','均等'],['each','1人ずつ決める']],k=>(k==='each')===!!f.custom);
   $('customs').innerHTML=f.custom?f.targets.map(t=>`<div class="cust"><label for="c-${esc(t)}" style="margin:0">${esc(nm(t))}</label><input id="c-${esc(t)}" data-c="${esc(t)}" inputmode="decimal" placeholder="0" value="${esc(f.custom[t]??'')}"></div>`).join('')+'<p class="sub" id="rest" style="margin-top:8px"></p>':'';
   $('ptitle').textContent=f.id?'支払いを編集':'支払いを追加';$('psave').textContent=f.id?'保存する':'追加する';$('pcancel').hidden=$('pdel').hidden=!f.id;$('pdel').textContent='削除';calcLine()}
 function calcLine(){const a=parseNum($('amount').value),all=f.targets.length===S.event.members.length;
   $('conv').textContent=f.cur!=='JPY'?(a>0?`約 ${yen(toYen(a,f.cur,S.event.rates))}　`:'')+`1${CUR[f.cur]} = ${S.event.rates[f.cur]}円`:'';
   $('splitsum').textContent='分け方：'+(all?'全員':f.targets.length+'人')+(f.custom?'・1人ずつ指定':'で均等');
-  if(f.custom&&$('rest')){const s=f.targets.reduce((p,t)=>p+(parseNum(f.custom[t]||0)||0),0),d=Math.round(((a||0)-s)*100)/100;$('rest').textContent=d>0?`あと ${fmt(d,f.cur)}`:d<0?`${fmt(-d,f.cur)} 多いです`:'合計と一致しています'}}
+  if(f.custom&&$('rest')){const s=f.targets.reduce((p,t)=>p+(parseNum(f.custom[t]||0)||0),0),d=Math.round(((a||0)-s)*100)/100;$('rest').textContent=!(a>0)?'':d>0?`あと ${fmt(d,f.cur)}`:d<0?`${fmt(-d,f.cur)} 多いです`:'合計と一致しています'}}
 function resetForm(){f=blank();$('amount').value=$('memo').value=$('perr').textContent='';$('split').open=false;drawForm()}
 function draw(){const{event:e,expenses}=S,xs=[...expenses].sort((a,b)=>b.at-a.at),r=summarize(e,xs),ts=transfers(r.per),pays=xs.filter(x=>x.kind!=='transfer');
   $('ename').textContent=e.name;$('etotal').textContent=`${e.members.length}人・合計 ${yen(r.total)}`;
   $('copy').hidden=!pays.length;$('copytx').hidden=true;
   $('settle').innerHTML=!pays.length?'<p class="sub">支払いを追加すると、ここに送金の相手と金額が出ます。</p>':!ts.length?'<p class="done">精算は終わっています。</p>':
-    '<ul>'+ts.map((t,i)=>`<li class="item"><span><b>${esc(nm(t.from))}</b> → <b>${esc(nm(t.to))}</b><br><span class="big">${yen(t.yen)}</span></span><button data-paid="${i}">送金した</button></li>`).join('')+'</ul>';
+    '<ul>'+ts.map((t,i)=>`<li class="item"><span><b>${esc(nm(t.from))}</b> → <b>${esc(nm(t.to))}</b></span><span class="line mid"><span class="big">${yen(t.yen)}</span><button data-paid="${i}">送金した</button></span></li>`).join('')+'</ul>';
   $('settle')._ts=ts;
-  $('per').innerHTML=e.members.map(m=>{const p=r.per[m.id];return`<li class="item"><span>${esc(m.name)}</span><span class="num sub">払った ${yen(p.paid)}<br>負担 ${yen(p.owe)}</span></li>`}).join('');
+  $('per').innerHTML=e.members.map(m=>{const p=r.per[m.id];return`<li class="item"><span class="line fold"><span>${esc(m.name)}</span><span class="num sub">払った ${yen(p.paid)}<br>負担 ${yen(p.owe)}</span></span></li>`}).join('');
   $('list').innerHTML=xs.length?xs.map(x=>{const d=new Date(x.at),ds=`${d.getMonth()+1}/${d.getDate()}`;
-    if(x.kind==='transfer')return`<li class="item"><span>${esc(nm(x.payer))} → ${esc(nm(x.targets[0]))} 送金<br><span class="sub">${ds}</span></span><span class="num">${yen(x.amount)}<br><button class="txt" data-undo="${esc(x.id)}">取り消す</button></span></li>`;
+    if(x.kind==='transfer')return`<li class="item"><span class="line"><span>${esc(nm(x.payer))} → ${esc(nm(x.targets[0]))}</span><span class="num">${yen(x.amount)}</span></span><span class="line mid"><span class="sub">${ds}　送金</span><button class="txt end" data-undo="${esc(x.id)}">取り消す</button></span></li>`;
     const who=x.targets.length===e.members.length?'全員':x.targets.map(nm).join('、');
-    return`<li><button class="item" data-edit="${esc(x.id)}"><span><b>${esc(x.memo||'支払い')}</b><br><span class="sub">${ds}　${esc(nm(x.payer))}が払った・${esc(who)}</span></span><span class="num">${yen(shares(x,e.rates).yen)}${x.cur!=='JPY'?`<br><span class="sub">${esc(fmt(x.amount,x.cur))}</span>`:''}</span></button></li>`}).join(''):'<li class="sub">まだありません。</li>';
+    return`<li><button class="item" data-edit="${esc(x.id)}"><span class="line"><b>${esc(x.memo||'支払い')}</b><span class="num">${yen(shares(x,e.rates).yen)}</span></span><span class="line sub"><span>${ds}　${esc(nm(x.payer))}が払った・${esc(who)}</span>${x.cur!=='JPY'?`<span class="num">${esc(fmt(x.amount,x.cur))}</span>`:''}</span></button></li>`}).join(''):'<li class="sub">まだありません。</li>';
   const used=new Set(xs.flatMap(x=>[x.payer,...x.targets]));
-  if(!renaming||!$('mems').querySelector('form'))$('mems').innerHTML=e.members.map(m=>m.id===renaming?`<li class="item"><form class="row grow" id="renf"><input class="grow" id="rename" maxlength="20" value="${esc(m.name)}" aria-label="${esc(m.name)}の新しい名前" autocomplete="off"><button class="pri">保存</button><button type="button" class="txt" data-cancel>やめる</button></form></li>`:
-    `<li class="item"><span class="grow">${esc(m.name)}</span><span class="acts"><button class="txt" data-ren="${esc(m.id)}" aria-label="${esc(m.name)}の名前を変える">名前を変える</button>${used.has(m.id)||e.members.length<3?'':`<button class="txt" data-rm="${esc(m.id)}" aria-label="${esc(m.name)}を外す">外す</button>`}</span></li>`).join('');
+  if(!renaming||!$('mems').querySelector('form'))$('mems').innerHTML=e.members.map(m=>m.id===renaming?`<li class="item"><form class="row" id="renf"><input id="rename" maxlength="20" value="${esc(m.name)}" aria-label="${esc(m.name)}の新しい名前" autocomplete="off"><button class="pri grow">保存</button><button type="button" class="grow" data-cancel>やめる</button></form></li>`:
+    `<li class="item"><span class="line fold"><span>${esc(m.name)}</span><span class="acts"><button class="txt" data-ren="${esc(m.id)}" aria-label="${esc(m.name)}の名前を変える">名前を変える</button>${used.has(m.id)||e.members.length<3?'':`<button class="txt" data-rm="${esc(m.id)}" aria-label="${esc(m.name)}を外す">外す</button>`}</span></span></li>`).join('');
   for(const c of['EUR','USD'])if(document.activeElement!==$('r'+c))$('r'+c).value=e.rates[c]}
 function show(s){if(!s){$('ename').textContent='イベントが見つかりません';$('pay').hidden=true;$('conn').textContent='URLが正しいか確かめてください。';return}
   const first=!S;S=s;store.remember(id,s.event.name);const k=JSON.stringify(s.event.members);$('pay').hidden=false;
@@ -162,7 +168,7 @@ function show(s){if(!s){$('ename').textContent='イベントが見つかりま�
   memKey=k;draw()}
 function route(){unsub();unsub=()=>{};S=renaming=null;const m=location.hash.match(/^#e-([a-f0-9]{32})$/);$('home').hidden=!!m;$('ev').hidden=!m;
   if(m){id=m[1];$('ename').textContent='読み込み中';$('etotal').textContent=$('conn').textContent='';$('pay').hidden=true;$('settle').innerHTML=$('list').innerHTML=$('per').innerHTML=$('mems').innerHTML='';$('copy').hidden=true;$('share').hidden=!store.shareable;loadLogin();unsub=store.open(id,show,t=>{$('conn').textContent=t})}
-  else unsub=store.list(l=>{$('evs').hidden=!l.length;$('evlist').innerHTML=l.map(e=>`<li><button class="item" data-ev="${esc(e.id)}"><b>${esc(e.name)}</b><span class="sub">開く</span></button></li>`).join('')})||(()=>{});
+  else unsub=store.list(l=>{$('evs').hidden=!l.length;$('evlist').innerHTML=l.map(e=>`<li><button class="item" data-ev="${esc(e.id)}"><span class="line mid"><b>${esc(e.name)}</b><span class="chev"></span></span></button></li>`).join('')})||(()=>{});
   scrollTo(0,0)}
 async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';setTimeout(()=>b.textContent=o,1800)}catch{$('copytx').value=t;$('copytx').hidden=false;$('copytx').focus();$('copytx').select()}}
 
@@ -174,7 +180,7 @@ $('newf').onsubmit=async e=>{e.preventDefault();const name=$('nname').value.trim
 $("pay").addEventListener("input",()=>{$("perr").textContent=""});
 onChip($('curs'),k=>{f.cur=k;drawForm()});onChip($('payers'),k=>{f.payer=k;drawForm()});
 onChip($('targets'),k=>{f.targets=S.event.members.map(m=>m.id).filter(i=>(i===k)!==f.targets.includes(i));drawForm()});
-$('mode').onclick=()=>{f.custom=f.custom?null:{};drawForm()};$('amount').oninput=calcLine;
+onChip($('mode'),k=>{f.custom=k==='each'?f.custom||{}:null;drawForm()});$('amount').oninput=calcLine;
 $('customs').oninput=e=>{f.custom[e.target.dataset.c]=e.target.value;calcLine()};
 $('pcancel').onclick=resetForm;
 $('pay').onsubmit=async e=>{e.preventDefault();const a=parseNum($('amount').value);let er='',cu=null;
