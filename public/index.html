@@ -19,6 +19,11 @@ label,.lab{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
 .sub{color:var(--sub);font-size:14px}.err{color:var(--danger);font-size:14px}.err:empty{display:none}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.grow{flex:1}
 input{width:100%;height:44px;border:1px solid var(--input);border-radius:6px;background:var(--card);color:inherit;font:inherit;padding:0 12px}
+select{appearance:none;width:100%;height:44px;border:1px solid var(--input);border-radius:6px;background:var(--card);color:inherit;font:inherit;padding:0 40px 0 12px;text-overflow:ellipsis}
+.sel{display:block;position:relative}.sel::after{content:"";position:absolute;right:16px;top:16px;width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+input[type=checkbox]{width:20px;height:20px;margin:0;padding:0;flex:none;accent-color:var(--pri)}
+.pick{display:flex;gap:12px;align-items:center;min-height:52px;padding-block:6px}.pick label{flex:1;display:flex;gap:12px;align-items:center;min-height:44px;margin:0;font-size:16px;font-weight:400;overflow-wrap:anywhere;cursor:pointer}.pick>input{width:112px;flex:none}
+#targets{margin:0}#rest:not(:empty){margin-top:8px}
 button{min-height:44px;border:0;border-radius:6px;background:var(--sec);color:inherit;font:inherit;font-weight:500;padding:0 16px;cursor:pointer;flex:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.grow{flex:1}
 button.pri{background:var(--pri);color:var(--prifg)}button.txt{background:none;padding:0 6px;color:var(--sub)}button.del{color:var(--danger)}
@@ -38,7 +43,6 @@ ul{list-style:none;margin:-8px 0;padding:0}li+li{border-top:1px solid var(--line
 .stack{display:grid;gap:16px;padding-top:12px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:500}summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-inline:4px}[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 .only{padding-block:8px}.only summary{font-size:18px;font-weight:700}.only[open]{padding-bottom:10px}#split,#pers{border-top:1px solid var(--line);padding-top:4px;margin-bottom:-8px}#split[open]{margin-bottom:0}#pers[open]{margin-bottom:0}#pers ul{margin-top:-4px}
-.cust{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:16px;align-items:center;margin-top:8px}
 textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(--card);color:inherit;border:1px solid var(--input);border-radius:6px;padding:10px}
 </style>
 <main id="home" hidden>
@@ -57,10 +61,10 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(
 <form class="card" id="pay"><div class="row sp"><h2 id="ptitle">支払いを追加</h2><button type="button" class="txt" id="pcancel" hidden>編集をやめる</button></div>
 <div><label for="amount">金額</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0">
 <div class="three" id="curs" style="margin-top:8px" role="group" aria-label="通貨"></div><p class="sub" id="conv"></p></div>
-<div><span class="lab">払った人</span><div class="row" id="payers" role="group" aria-label="払った人"></div></div>
+<div><label for="payer">払った人</label><span class="sel"><select id="payer"></select></span></div>
 <div><label for="memo">メモ（なくてもOK）</label><input id="memo" maxlength="60" placeholder="例：食事" autocomplete="off"></div>
-<details id="split"><summary id="splitsum"></summary><div class="stack"><div><span class="lab">対象の人</span><div class="row" id="targets" role="group" aria-label="対象の人"></div></div>
-<div><span class="lab">金額の分け方</span><div class="two" id="mode" role="group" aria-label="金額の分け方"></div><div id="customs"></div></div></div></details>
+<details id="split"><summary id="splitsum"></summary><div class="stack"><div class="two" id="mode" role="group" aria-label="金額の分け方"></div>
+<div><span class="lab">対象の人</span><ul id="targets" role="group" aria-label="対象の人"></ul><p class="sub" id="rest"></p></div></div></details>
 <p class="err" id="perr" role="alert"></p>
 <div class="row"><button class="pri grow" id="psave">追加する</button><button type="button" class="del" id="pdel" hidden>削除</button></div></form>
 <section><div class="row sp"><h2>精算</h2><button id="copy" hidden>結果をコピー</button></div><div id="settle"></div><textarea id="copytx" hidden readonly aria-label="精算結果"></textarea>
@@ -138,14 +142,17 @@ const onChip=(el,fn)=>el.addEventListener('click',e=>{const b=e.target.closest('
 const fail=(el,e)=>{$(el).textContent=e?.code==='invalid_argument'?'この画面では編集できません。':'保存できませんでした。'+(e instanceof Error?e.message:'もう一度お試しください。')};
 
 function drawForm(){const ms=S.event.members;
-  chips($('curs'),Object.entries(CUR),k=>k===f.cur);chips($('payers'),ms.map(m=>[m.id,m.name]),k=>k===f.payer);chips($('targets'),ms.map(m=>[m.id,m.name]),k=>f.targets.includes(k));
+  chips($('curs'),Object.entries(CUR),k=>k===f.cur);$('payer').innerHTML=(f.payer?'':'<option value="" selected>選んでください</option>')+ms.map(m=>`<option value="${esc(m.id)}"${m.id===f.payer?' selected':''}>${esc(m.name)}</option>`).join('');
   chips($('mode'),[['even','均等'],['each','1人ずつ決める']],k=>(k==='each')===!!f.custom);
-  $('customs').innerHTML=f.custom?f.targets.map(t=>`<div class="cust"><label for="c-${esc(t)}" style="margin:0">${esc(nm(t))}</label><input id="c-${esc(t)}" data-c="${esc(t)}" inputmode="decimal" placeholder="0" value="${esc(f.custom[t]??'')}"></div>`).join('')+'<p class="sub" id="rest" style="margin-top:8px"></p>':'';
+  const every=f.targets.length===ms.length;
+  $('targets').innerHTML=`<li class="pick"><label><input type="checkbox" id="t-all"${every?' checked':''}>全員</label></li>`+ms.map(m=>{const on=f.targets.includes(m.id);
+    return`<li class="pick"><label><input type="checkbox" id="t-${esc(m.id)}" data-t="${esc(m.id)}"${on?' checked':''}>${esc(m.name)}</label>${f.custom&&on?`<input id="c-${esc(m.id)}" data-c="${esc(m.id)}" inputmode="decimal" placeholder="0" aria-label="${esc(m.name)}の金額" value="${esc(f.custom[m.id]??'')}">`:''}</li>`}).join('');
+  $('t-all').indeterminate=!every&&f.targets.length>0;
   $('ptitle').textContent=f.id?'支払いを編集':'支払いを追加';$('psave').textContent=f.id?'保存する':'追加する';$('pcancel').hidden=$('pdel').hidden=!f.id;$('pdel').textContent='削除';calcLine()}
 function calcLine(){const a=parseNum($('amount').value),all=f.targets.length===S.event.members.length;
   $('conv').textContent=f.cur!=='JPY'?(a>0?`約 ${yen(toYen(a,f.cur,S.event.rates))}　`:'')+`1${CUR[f.cur]} = ${S.event.rates[f.cur]}円`:'';
   $('splitsum').textContent='分け方：'+(all?'全員':f.targets.length+'人')+(f.custom?'・1人ずつ指定':'で均等');
-  if(f.custom&&$('rest')){const s=f.targets.reduce((p,t)=>p+(parseNum(f.custom[t]||0)||0),0),d=Math.round(((a||0)-s)*100)/100;$('rest').textContent=!(a>0)?'':d>0?`あと ${fmt(d,f.cur)}`:d<0?`${fmt(-d,f.cur)} 多いです`:'合計と一致しています'}}
+  $('rest').textContent='';if(f.custom){const s=f.targets.reduce((p,t)=>p+(parseNum(f.custom[t]||0)||0),0),d=Math.round(((a||0)-s)*100)/100;$('rest').textContent=!(a>0)?'':d>0?`あと ${fmt(d,f.cur)}`:d<0?`${fmt(-d,f.cur)} 多いです`:'合計と一致しています'}}
 function resetForm(){f=blank();$('amount').value=$('memo').value=$('perr').textContent='';$('split').open=false;drawForm()}
 function draw(){const{event:e,expenses}=S,xs=[...expenses].sort((a,b)=>b.at-a.at),r=summarize(e,xs),ts=transfers(r.per),pays=xs.filter(x=>x.kind!=='transfer');
   $('ename').textContent=e.name;$('etotal').textContent=`${e.members.length}人・合計 ${yen(r.total)}`;
@@ -178,10 +185,10 @@ $('newf').onsubmit=async e=>{e.preventDefault();const name=$('nname').value.trim
   $('nerr').textContent=!name?'イベント名を入れてください。':ns.length<2?'メンバーを2人以上入れてください。':ns.length>30?'メンバーは30人までです。':nameError(ns);if($('nerr').textContent)return;
   $('nbtn').disabled=true;try{const r=await store.rates();const i=await store.create({name,members:ns.map(n=>({id:rid().slice(0,8),name:n})),rates:r||DEF,created:Date.now()});$('newf').reset();location.hash='e-'+i}catch(x){fail('nerr',x)}$('nbtn').disabled=false};
 $("pay").addEventListener("input",()=>{$("perr").textContent=""});
-onChip($('curs'),k=>{f.cur=k;drawForm()});onChip($('payers'),k=>{f.payer=k;drawForm()});
-onChip($('targets'),k=>{f.targets=S.event.members.map(m=>m.id).filter(i=>(i===k)!==f.targets.includes(i));drawForm()});
+onChip($('curs'),k=>{f.cur=k;drawForm()});$('payer').onchange=e=>{f.payer=e.target.value||null;drawForm()};
+$('targets').onchange=e=>{const c=e.target;if(c.type!=='checkbox')return;const ids=S.event.members.map(m=>m.id),k=c.dataset.t;f.targets=k?ids.filter(i=>(i===k)!==f.targets.includes(i)):c.checked?ids:[];$('perr').textContent='';drawForm();$(c.id).focus()};
 onChip($('mode'),k=>{f.custom=k==='each'?f.custom||{}:null;drawForm()});$('amount').oninput=calcLine;
-$('customs').oninput=e=>{f.custom[e.target.dataset.c]=e.target.value;calcLine()};
+$('targets').oninput=e=>{if(e.target.dataset.c){f.custom[e.target.dataset.c]=e.target.value;calcLine()}};
 $('pcancel').onclick=resetForm;
 $('pay').onsubmit=async e=>{e.preventDefault();const a=parseNum($('amount').value);let er='',cu=null;
   if(!(a>0)||a>1e9)er='金額を数字で入れてください。';else if(f.cur==='JPY'&&a%1)er='円は整数で入れてください。';else if(!f.payer)er='払った人を選んでください。';else if(!f.targets.length)er='対象の人を1人以上選んでください。';
