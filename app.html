@@ -68,9 +68,9 @@ textarea{width:100%;min-height:120px;font:inherit;font-size:14px;background:var(
 <div><span class="lab">対象の人</span><ul id="targets" role="group" aria-label="対象の人"></ul><p class="sub" id="rest"></p></div></div></details>
 <p class="err" id="perr" role="alert"></p>
 <div class="row"><button class="pri grow" id="psave">追加する</button><button type="button" class="del" id="pdel" hidden>削除</button></div></form>
-<section><div class="row sp"><h2>精算</h2><button id="copy" hidden>結果をコピー</button></div><div id="settle"></div><textarea id="copytx" hidden readonly aria-label="精算結果"></textarea>
+<section><div class="row sp"><h2>精算</h2><button id="copy" hidden>結果をコピー</button></div><div id="settle"></div><p class="err" id="terr" role="alert"></p><textarea id="copytx" hidden readonly aria-label="精算結果"></textarea>
 <details id="pers"><summary>1人ずつの内訳</summary><ul id="per"></ul></details></section>
-<section><h2>支払いの記録</h2><ul id="list"></ul></section>
+<section><h2>支払いの記録</h2><p class="err" id="lerr" role="alert"></p><ul id="list"></ul></section>
 <section class="only"><details id="set"><summary>メンバーとレート</summary><div class="stack" style="padding-bottom:10px">
 <div><span class="lab">メンバー</span><ul id="mems"></ul><form class="row" id="addm" style="margin-top:8px"><input class="grow" id="mname" maxlength="20" placeholder="名前" aria-label="追加するメンバーの名前" autocomplete="off"><button>追加</button></form></div>
 <form id="ratef"><div class="row"><div class="grow"><label for="rEUR">1ユーロ（円）</label><input id="rEUR" inputmode="decimal"></div><div class="grow"><label for="rUSD">1ドル（円）</label><input id="rUSD" inputmode="decimal"></div></div>
@@ -112,7 +112,7 @@ const DEF={EUR:173.1,USD:161.9};
 
 function restStore(){
   const api=async(m,p,b)=>{const r=await fetch('/api'+p,{method:m,headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
-    if(r.status===404)return null;if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'保存できませんでした');return r.json()};
+    if(r.status===404)return null;if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'もう一度お試しください。');return r.json()};
   let poke=()=>{};const w=async(...a)=>{const r=await api(...a);if(r===null)throw Error('イベントが見つかりません');poke();return r};
   return{shareable:true,note:'招待文を送れば、全員が入力できます。',
     login:()=>api('GET','/login').catch(()=>null),
@@ -137,10 +137,11 @@ function dbStore(db){const ev=id=>db.doc('events/'+id),xs=id=>db.collection('eve
 
 let store,login=null,unsub=()=>{},id,S,f,memKey='',renaming=null;
 const nm=i=>S.event.members.find(m=>m.id===i)?.name||'？';
+const landed=i=>!!i&&S.expenses.some(x=>x.id===i);
 const blank=()=>{const me=ls.get('me-'+id,null),ids=S.event.members.map(m=>m.id);return{id:null,cur:ls.get('cur-'+id,'JPY'),payer:ids.includes(me)?me:null,targets:ids,custom:null}};
 const chips=(el,arr,on)=>{el.innerHTML=arr.map(([k,l])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${on(k)}">${esc(l)}</button>`).join('')};
 const onChip=(el,fn)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){const k=b.dataset.k;fn(k);el.querySelector(`[data-k="${k}"]`)?.focus()}});
-const fail=(el,e)=>{$(el).textContent=e?.code==='invalid_argument'?'この画面では編集できません。':'保存できませんでした。'+(e instanceof Error?e.message:'もう一度お試しください。')};
+const fail=(el,e)=>{$(el).textContent=e?.code==='invalid_argument'?'この画面では編集できません。':'保存できませんでした。'+(e instanceof TypeError?'通信を確かめて、もう一度押してください。':e instanceof Error?e.message:'もう一度お試しください。')};
 
 function drawForm(){const ms=S.event.members;
   chips($('curs'),Object.entries(CUR),k=>k===f.cur);$('payer').innerHTML=(f.payer?'':'<option value="" selected>選んでください</option>')+ms.map(m=>`<option value="${esc(m.id)}"${m.id===f.payer?' selected':''}>${esc(m.name)}</option>`).join('');
@@ -157,7 +158,7 @@ function calcLine(){const a=parseNum($('amount').value),all=f.targets.length===S
 function resetForm(){f=blank();$('amount').value=$('memo').value=$('perr').textContent='';$('split').open=false;drawForm()}
 function draw(){const{event:e,expenses}=S,xs=[...expenses].sort((a,b)=>b.at-a.at),r=summarize(e,xs),ts=transfers(r.per),pays=xs.filter(x=>x.kind!=='transfer');
   $('ename').textContent=e.name;$('etotal').textContent=`${e.members.length}人・合計 ${yen(r.total)}`;
-  $('copy').hidden=!pays.length;$('copytx').hidden=true;
+  $('copy').hidden=!pays.length;$('copytx').hidden=true;$('terr').textContent=$('lerr').textContent='';
   $('settle').innerHTML=!pays.length?'<p class="sub">支払いを追加すると、ここに送金の相手と金額が出ます。</p>':!ts.length?'<p class="done">精算は終わっています。</p>':
     '<ul>'+ts.map((t,i)=>`<li class="item"><span><b>${esc(nm(t.from))}</b> → <b>${esc(nm(t.to))}</b></span><span class="line mid"><span class="big">${yen(t.yen)}</span><button data-paid="${i}">送金した</button></span></li>`).join('')+'</ul>';
   $('settle')._ts=ts;
@@ -172,6 +173,7 @@ function draw(){const{event:e,expenses}=S,xs=[...expenses].sort((a,b)=>b.at-a.at
   for(const c of['EUR','USD'])if(document.activeElement!==$('r'+c))$('r'+c).value=e.rates[c]}
 function show(s){if(!s){$('ename').textContent='イベントが見つかりません';$('pay').hidden=true;$('conn').textContent='URLが正しいか確かめてください。';return}
   const first=!S;S=s;store.remember(id,s.event.name);const k=JSON.stringify(s.event.members);$('pay').hidden=false;
+  if(!first&&landed(f.sent))$('perr').textContent?resetForm():f.sent=null;
   if(first)resetForm();else if(k!==memKey){const old=JSON.parse(memKey),ids=s.event.members.map(m=>m.id);if(f.targets.length===old.length&&!f.id)f.targets=ids;f.targets=f.targets.filter(t=>ids.includes(t));if(!ids.includes(f.payer))f.payer=null;drawForm()}else calcLine();
   memKey=k;draw()}
 function route(){unsub();unsub=()=>{};S=renaming=null;const m=location.hash.match(/^#e-([a-f0-9]{32})$/);$('home').hidden=!!m;$('ev').hidden=!m;
@@ -195,14 +197,14 @@ $('pay').onsubmit=async e=>{e.preventDefault();const a=parseNum($('amount').valu
   if(!(a>0)||a>1e9)er='金額を数字で入れてください。';else if(f.cur==='JPY'&&a%1)er='円は整数で入れてください。';else if(!f.payer)er='払った人を選んでください。';else if(!f.targets.length)er='対象の人を1人以上選んでください。';
   else if(f.custom){cu={};let s=0;for(const t of f.targets){const v=parseNum(f.custom[t]||0);if(isNaN(v)||f.cur==='JPY'&&v%1)er='1人ずつの金額を確かめてください。';cu[t]=v;s+=v}if(!er&&Math.abs(s-a)>.004)er='1人ずつの金額の合計が、全体の金額と合っていません。'}
   $('perr').textContent=er;if(er)return;
-  const x={id:f.id||rid(),kind:'pay',memo:$('memo').value.trim(),payer:f.payer,cur:f.cur,amount:Math.round(a*100)/100,targets:f.targets,custom:cu,at:f.at||Date.now()};
-  $('psave').disabled=true;try{await store.put(id,x);if(!f.id){ls.set('me-'+id,f.payer);ls.set('cur-'+id,f.cur)}resetForm()}catch(z){fail('perr',z)}$('psave').disabled=false};
+  const x={id:f.id||f.sent||rid(),kind:'pay',memo:$('memo').value.trim(),payer:f.payer,cur:f.cur,amount:Math.round(a*100)/100,targets:f.targets,custom:cu,at:f.at||Date.now()};
+  $('psave').disabled=true;try{await store.put(id,x);if(!f.id){ls.set('me-'+id,f.payer);ls.set('cur-'+id,f.cur)}resetForm()}catch(z){if(!f.id&&landed(x.id))resetForm();else{if(!f.id)f.sent=x.id;fail('perr',z)}}$('psave').disabled=false};
 $('pdel').onclick=async()=>{if($('pdel').textContent==='削除'){$('pdel').textContent='本当に削除';return}try{await store.del(id,f.id);resetForm()}catch(z){fail('perr',z)}};
 $('list').onclick=async e=>{const u=e.target.closest('[data-undo]'),b=e.target.closest('[data-edit]');
-  if(u){u.disabled=true;try{await store.del(id,u.dataset.undo)}catch(z){u.disabled=false;fail('conn',z)}}
+  if(u){u.disabled=true;$('lerr').textContent='';try{await store.del(id,u.dataset.undo)}catch(z){u.disabled=false;fail('lerr',z)}}
   if(b){const x=S.expenses.find(q=>q.id===b.dataset.edit);f={id:x.id,at:x.at,cur:x.cur,payer:x.payer,targets:[...x.targets],custom:x.custom?{...x.custom}:null};$('amount').value=x.amount;$('memo').value=x.memo;$('perr').textContent='';$('split').open=!!x.custom||x.targets.length!==S.event.members.length;drawForm();$('pay').scrollIntoView()}};
-$('settle').onclick=async e=>{const b=e.target.closest('[data-paid]');if(!b)return;const t=$('settle')._ts[b.dataset.paid];b.disabled=true;
-  try{await store.put(id,{id:rid(),kind:'transfer',memo:'',payer:t.from,cur:'JPY',amount:t.yen,targets:[t.to],custom:null,at:Date.now()})}catch(z){b.disabled=false;fail('conn',z)}};
+$('settle').onclick=async e=>{const b=e.target.closest('[data-paid]');if(!b)return;const t=$('settle')._ts[b.dataset.paid];b.disabled=true;$('terr').textContent='';t.id||=rid();
+  try{await store.put(id,{id:t.id,kind:'transfer',memo:'',payer:t.from,cur:'JPY',amount:t.yen,targets:[t.to],custom:null,at:Date.now()})}catch(z){b.disabled=false;fail('terr',z)}};
 $('copy').onclick=()=>{const{event:e,expenses:x}=S,r=summarize(e,x),ts=transfers(r.per),cs=[...new Set(x.map(q=>q.cur))].filter(c=>c!=='JPY');
   copy([`【${e.name}】の精算`,...(ts.length?ts.map(t=>`${nm(t.from)} → ${nm(t.to)}　${yen(t.yen)}`):['精算は終わっています']),`合計 ${yen(r.total)}`,...cs.map(c=>`1${CUR[c]} = ${e.rates[c]}円で計算`),...(store.shareable?[location.href]:[])].join('\n'),$('copy'))};
 const loadLogin=async()=>{if(store.shareable&&!login)login=await store.login()};
