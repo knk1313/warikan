@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {server,phone,settle} from './phone.mjs';
+const POLL=4000;
+const open=async names=>{const s=server(),id=await s.create(names);return{s,id,names:async()=>(await s.read(id)).event.members.map(m=>m.name),rates:async()=>(await s.read(id)).event.rates}};
+const add=async(p,name)=>{p.$('mname').value=name;await p.submit('addm')};
+const transfer=(payer,target)=>JSON.stringify({kind:'transfer',memo:'',payer,cur:'JPY',amount:1,targets:[target],custom:null,at:1});
+
+test('keeps both members when two people add one each before either screen has been updated',async()=>{const{s,id,names}=await open(['A','B']);const p=await phone(s,id),q=await phone(s,id);
+  await add(p,'C');await add(q,'D');assert.deepEqual(await names(),['A','B','C','D']);assert.equal(q.$('serr').textContent,'')});
+test('removes both members when the second is removed before the screen shows the first removal',async()=>{const{s,id,names}=await open(['A','B','C','D','E']);const p=await phone(s,id);
+  p.$('mems').onclick({target:p.button({rm:'33333333'})});p.$('mems').onclick({target:p.button({rm:'44444444'})});await settle();assert.deepEqual(await names(),['A','B','C'])});
+test('does not undo a new member when another person saves the rates from an older screen, and the reverse',async()=>{const{s,id,names,rates}=await open(['A','B']);const p=await phone(s,id),q=await phone(s,id);
+  await add(p,'C');q.$('rEUR').value='181.5';await q.submit('ratef');await add(p,'D');assert.deepEqual(await names(),['A','B','C','D']);assert.deepEqual(await rates(),{EUR:181.5,USD:160})});
+test('asks for another name when someone else has just added the same one, instead of making two',async()=>{const{s,id,names}=await open(['A','B']);const p=await phone(s,id),q=await phone(s,id);
+  await add(p,'C');await add(q,'C');assert.deepEqual(await names(),['A','B','C']);assert.match(q.$('serr').textContent,/Cが2人います。/);assert.equal(q.$('mname').value,'C')});
+test('still refuses to remove a member whom another person has just used in a record',async()=>{const{s,id,names}=await open(['A','B','C']);const p=await phone(s,id);
+  await s.send('PUT',`/api/events/${id}/expenses/${'a'.repeat(32)}`,transfer('22222222','00000000'));await p.tap('mems',{rm:'22222222'});assert.deepEqual(await names(),['A','B','C']);assert.match(p.$('serr').textContent,/外せません/)});
+test('adds the member once when the reply is lost, because the change is checked against the latest event before it is sent again',async()=>{const{s,id,names}=await open(['A','B']);const p=await phone(s,id);
+  p.net.loseReply=true;await add(p,'C');assert.deepEqual(await names(),['A','B','C']);assert.equal(p.$('serr').textContent,'')});
+test('returns 412 for a save based on an older event, and takes one without a revision as based on an event never changed, so that events saved before revisions existed still work',async()=>{const{s,id}=await open(['A','B']);
+  const{event}=await s.read(id),put=async e=>(await s.send('PUT','/api/events/'+id,JSON.stringify(e))).status;
+  assert.equal(event.rev,undefined);assert.equal(await put(event),200);assert.equal((await s.read(id)).event.rev,1);assert.equal(await put(event),412);assert.equal(await put({...event,rev:1}),200)});
+test('leaves the rates being typed alone when another person adds a payment, and still follows the rates that another person saves',async()=>{const{s,id}=await open(['A','B']);const p=await phone(s,id),q=await phone(s,id);
+  p.$('rEUR').value='181.5';await q.pay('100','00000000');await p.after(POLL);assert.equal(p.$('rEUR').value,'181.5');
+  await p.submit('ratef');await p.after(POLL);await q.after(POLL);assert.equal(q.$('rEUR').value,'181.5');
+  q.$('rEUR').value='190';await q.submit('ratef');await p.after(POLL);assert.equal(p.$('rEUR').value,'190')});
