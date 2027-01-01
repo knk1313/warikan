@@ -44,4 +44,4 @@ URLとログイン情報を知っている人は全員、記録を編集・削�
 | `build.mjs` | `app.html` から `public/index.html` を作ります |
 | `src/worker.js` | 保存用のAPI。イベントごとにDurable Objectを1つ使います |
 | `src/auth.js` | Basic認証 |
-| `test/` | 計算と認証のテスト |
+| `test/` | 計算、認証、画面の操作のテスト |

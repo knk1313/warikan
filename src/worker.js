@@ -27,11 +27,11 @@ export class EventRoom extends DurableObject{
     return{event,expenses:[...(await this.ctx.storage.list({prefix:'x:'})).values()]};
   }
   async create(event){await this.ctx.storage.put('event',event)}
-  async saveEvent(event){
-    const s=await this.read();if(!s)return 404;
+  async saveEvent(event,rev=0){
+    const s=await this.read();if(!s)return 404;const now=s.event.rev||0;if(rev!==now)return 412;
     const ids=new Set(event.members.map(m=>m.id));
     if(s.expenses.some(x=>!ids.has(x.payer)||x.targets.some(t=>!ids.has(t))))return 409;
-    await this.ctx.storage.put('event',{...event,created:s.event.created});return 200;
+    await this.ctx.storage.put('event',{...event,created:s.event.created,rev:now+1});return 200;
   }
   async put(id,body){
     const s=await this.read();if(!s)return 404;
@@ -42,7 +42,7 @@ export class EventRoom extends DurableObject{
   async del(id){if(!await this.ctx.storage.get('event'))return 404;await this.ctx.storage.delete('x:'+id);return 200}
 }
 
-const ERR={400:'入力の内容を確かめてください。',404:'見つかりません。',409:'記録に使われているメンバーは外せません。または件数が上限です。'};
+const ERR={400:'入力の内容を確かめてください。',404:'見つかりません。',409:'記録に使われているメンバーは外せません。または件数が上限です。',412:'ほかの人が先に変えました。もう一度お試しください。'};
 const reply=c=>c===200?json({ok:true}):json({error:ERR[c]},c);
 
 export default{async fetch(req,env){
@@ -64,7 +64,7 @@ export default{async fetch(req,env){
   if(!ID.test(p[2]||''))return reply(404);
   const r=room(p[2]);
   if(p.length===3&&m==='GET'){const s=await r.read();return s?json(s):reply(404)}
-  if(p.length===3&&m==='PUT'){const e=cleanEvent(body);return reply(e?await r.saveEvent(e):400)}
+  if(p.length===3&&m==='PUT'){const e=cleanEvent(body);return reply(e?await r.saveEvent(e,body.rev):400)}
   if(p.length===5&&p[3]==='expenses'&&ID.test(p[4])){if(m==='PUT')return reply(await r.put(p[4],body));if(m==='DELETE')return reply(await r.del(p[4]))}
   return reply(404);
 }};
