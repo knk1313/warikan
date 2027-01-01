@@ -178,7 +178,7 @@ function route(){unsub();unsub=()=>{};S=renaming=null;const m=location.hash.matc
   if(m){id=m[1];$('ename').textContent='読み込み中';$('etotal').textContent=$('conn').textContent='';$('pay').hidden=true;$('settle').innerHTML=$('list').innerHTML=$('per').innerHTML=$('mems').innerHTML='';$('copy').hidden=true;$('share').hidden=!store.shareable;loadLogin();unsub=store.open(id,show,t=>{$('conn').textContent=t})}
   else unsub=store.list(l=>{$('evs').hidden=!l.length;$('evlist').innerHTML=l.map(e=>`<li><button class="item" data-ev="${esc(e.id)}"><span class="line mid"><b>${esc(e.name)}</b><span class="chev"></span></span></button></li>`).join('')})||(()=>{});
   scrollTo(0,0)}
-async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';setTimeout(()=>b.textContent=o,1800)}catch{$('copytx').value=t;$('copytx').hidden=false;$('copytx').focus();$('copytx').select()}}
+async function copy(t,b){const o=b.dataset.name??=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';setTimeout(()=>b.textContent=o,1800)}catch{$('copytx').value=t;$('copytx').hidden=false;$('copytx').focus();$('copytx').select()}}
 
 $('evlist').onclick=e=>{const b=e.target.closest('[data-ev]');if(b)location.hash='e-'+b.dataset.ev};
 $('back').onclick=()=>{location.hash='home'};
