@@ -97,7 +97,7 @@ function transfers(per){let ids=Object.keys(per).filter(k=>per[k].bal),groups=[i
   const out=[];for(const g of groups){const a=g.filter(k=>per[k].bal<0).map(k=>[k,-per[k].bal]).sort((p,q)=>q[1]-p[1]),b=g.filter(k=>per[k].bal>0).map(k=>[k,per[k].bal]).sort((p,q)=>q[1]-p[1]);
     let i=0,j=0;while(i<a.length&&j<b.length){const v=Math.min(a[i][1],b[j][1]);out.push({from:a[i][0],to:b[j][0],yen:v});if(!(a[i][1]-=v))i++;if(!(b[j][1]-=v))j++}}
   return out}
-const parseNum=v=>{const s=String(v).normalize('NFKC').replace(/[,\s¥€$]/g,'');return/^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const parseNum=v=>{let s=String(v).normalize('NFKC').replace(/[\s¥€$]/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replaceAll(',',''):s.replace(/^(\d+),(\d{1,2})$/,'$1.$2');return/^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
 const inviteText=(url,l)=>['割り勘はここに入れてください！',url,`ID：${l.id}`,`パスワード：${l.password}`].join('\n');
 const splitNames=t=>t.split(/[\s、,，]+/).filter(Boolean).map(n=>n.slice(0,20));
 function nameError(ns){if(ns.some(n=>!n))return'名前を入れてください。';const d=ns.find((n,i)=>ns.indexOf(n)!==i);
