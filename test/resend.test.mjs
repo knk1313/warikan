@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {server,phone} from './phone.mjs';
+const A='00000000',B='11111111',POLL=4000;
+const open=async names=>{const s=server(),id=await s.create(names);return{s,id,p:await phone(s,id),records:async()=>(await s.read(id)).expenses}};
+
+test('records one payment when the reply is lost and the person presses the button again',async()=>{const{p,records}=await open(['A','B']);
+  p.net.loseReply=true;await p.pay('3000',A);assert.match(p.$('perr').textContent,/^保存できませんでした。/);assert.equal(p.$('amount').value,'3000');
+  await p.submit('pay');assert.deepEqual((await records()).map(x=>x.amount),[3000]);assert.equal(p.$('amount').value,'')});
+test('keeps the corrected amount when the person fixes it before pressing again, because the first try was shown as not saved',async()=>{const{p,records}=await open(['A','B']);
+  p.net.loseReply=true;await p.pay('3000',A);await p.pay('2500',A);assert.deepEqual((await records()).map(x=>x.amount),[2500])});
+test('empties the form when the next update shows that the payment had been saved after all',async()=>{const{p,records}=await open(['A','B']);
+  p.net.loseReply=true;await p.pay('3000',A);await p.after(POLL);assert.equal(p.$('amount').value,'');assert.equal(p.$('perr').textContent,'');
+  await p.pay('800',B);assert.deepEqual((await records()).map(x=>x.amount),[3000,800])});
+test('never overwrites the saved payment with a new one that the person had begun to type when the update came, and keeps what was typed',async()=>{const{p,records}=await open(['A','B']);
+  p.net.loseReply=true;await p.pay('3000',A);p.$('amount').value='800';p.$('pay').on.input();await p.after(POLL);assert.equal(p.$('amount').value,'800');
+  await p.submit('pay');assert.deepEqual((await records()).map(x=>x.amount),[3000,800])});
+test('adds the payment once after the connection comes back',async()=>{const{p,records}=await open(['A','B']);
+  p.net.online=false;await p.pay('3000',A);await p.submit('pay');assert.equal((await records()).length,0);
+  p.net.online=true;await p.submit('pay');assert.equal((await records()).length,1)});
+test('records one transfer when the reply is lost and the person presses 送金した again',async()=>{const{p,records}=await open(['A','B']);await p.pay('3000',A);
+  p.net.loseReply=true;await p.tap('settle',{paid:'0'});assert.match(p.$('terr').textContent,/^保存できませんでした。/);
+  await p.tap('settle',{paid:'0'});assert.deepEqual((await records()).filter(x=>x.kind==='transfer').map(x=>x.amount),[1500]);assert.equal(p.$('terr').textContent,'')});
+test('says in Japanese what to do when the connection is lost, next to the button that was pressed, because the top of the page is off screen there',async()=>{const{p}=await open(['A','B']);await p.pay('3000',A);await p.tap('settle',{paid:'0'});
+  const WORDS='保存できませんでした。通信を確かめて、もう一度押してください。';p.net.online=false;
+  await p.pay('100',A);assert.equal(p.$('perr').textContent,WORDS);
+  await p.tap('list',{undo:'0'.repeat(32)});assert.equal(p.$('lerr').textContent,WORDS)});
